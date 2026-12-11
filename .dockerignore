@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.venv
+venv
+__pycache__
+*.pyc
+staticfiles
+media
+.vscode
+.idea
+README.md
+compose.yaml
+Dockerfile
+screenshots
