@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from django.contrib.messages import constants as messages_constants
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY: the secret key must be provided through the environment (.env), never hardcoded.
@@ -82,3 +84,11 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Authentication
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "login"
+
+# Show Django "error" messages with Bootstrap's "danger" colour
+MESSAGE_TAGS = {messages_constants.ERROR: "danger"}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Overdue Books{% endblock %}
+{% block page_title %}Overdue Books{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Overdue</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    <div class="col-12 col-md-6"><label class="form-label" for="q">Search overdue members</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Member, student ID or book title"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="severity">Overdue duration</label>
+      <select class="form-select" id="severity" name="severity">
+        <option value="">All overdue</option>
+        <option value="1-7" {% if severity == '1-7' %}selected{% endif %}>1-7 days</option>
+        <option value="8+" {% if severity == '8+' %}selected{% endif %}>8 days or more</option>
+      </select></div>
+    <div class="col-6 col-md-3 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Apply</button><a class="btn btn-outline-secondary" href="{% url 'overdue_list' %}">Reset</a></div>
+  </form>
+</div>
+<div class="page-card p-3">
+  <div class="card-title-row">
+    <h2>Books not returned by their due date</h2>
+    <div class="stat-chip">{{ page_obj.paginator.count }}<small>Overdue records</small></div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Member</th><th>Contact</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Days overdue</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      {% for loan in page_obj %}
+        <tr>
+          <td><a class="fw-medium text-decoration-none" href="{% url 'member_detail' loan.member.pk %}">{{ loan.member.full_name }}</a><div class="small text-secondary">{{ loan.member.student_id }}</div></td>
+          <td class="small">{{ loan.member.contact_number }}<div class="text-secondary">{{ loan.member.email }}</div></td>
+          <td><a class="text-decoration-none" href="{% url 'book_detail' loan.book.pk %}">{{ loan.book.title }}</a><div class="small text-secondary">{{ loan.book.author }}</div></td>
+          <td>{{ loan.borrowed_date|date:"M d, Y" }}</td>
+          <td>{{ loan.due_date|date:"M d, Y" }}</td>
+          <td>{% if loan.days_overdue > 7 %}<span class="badge text-bg-danger">{{ loan.days_overdue }} days</span>{% else %}<span class="badge text-bg-warning">{{ loan.days_overdue }} day{{ loan.days_overdue|pluralize }}</span>{% endif %}</td>
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#returnModal"
+                    data-action-url="{% url 'return_process' loan.pk %}" data-name="{{ loan.book.title }} - {{ loan.member.full_name }}"><i class="bi bi-box-arrow-in-down-left"></i> Return</button>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-check2-circle"></i>No overdue books. Everything is on time.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/_pagination.html" %}
+</div>
+{% include "partials/_return_modal.html" %}
+{% endblock %}

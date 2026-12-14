@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Returns{% endblock %}
+{% block page_title %}Book Returns{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Returns</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    <div class="col-12 col-md-9">
+      <label class="form-label" for="q">Find a borrowing transaction</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Member, student ID, book title or ISBN">
+    </div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">Search</button>
+      <a class="btn btn-outline-secondary" href="{% url 'return_list' %}">Reset</a>
+    </div>
+  </form>
+</div>
+<div class="page-card p-3">
+  <div class="card-title-row"><h2>Books waiting to be returned</h2><a href="{% url 'return_history' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-clock-history"></i> Return history</a></div>
+  {% include "partials/_loan_table.html" with loans=page_obj show_return=True %}
+  {% include "partials/_pagination.html" %}
+</div>
+{% include "partials/_return_modal.html" %}
+{% endblock %}

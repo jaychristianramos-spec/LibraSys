@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{% if member %}Edit Member{% else %}Register Member{% endif %}{% endblock %}
+{% block page_title %}{% if member %}Edit Member{% else %}Register Member{% endif %}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'member_list' %}">Members</a></li><li class="breadcrumb-item active">{% if member %}Edit{% else %}Register{% endif %}</li>{% endblock %}
+{% block content %}
+<div class="page-card p-4" style="max-width: 860px;">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "partials/_form_fields.html" %}
+    <div class="mt-4 d-flex gap-2">
+      <button class="btn btn-primary" type="submit">{% if member %}Save changes{% else %}Register member{% endif %}</button>
+      <a class="btn btn-light" href="{% if member %}{% url 'member_detail' member.pk %}{% else %}{% url 'member_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

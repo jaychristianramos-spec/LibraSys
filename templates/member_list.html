@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block page_title %}Members / Students{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Members</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    <div class="col-12 col-md-6">
+      <label class="form-label" for="q">Search</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Student ID, name, email, course or contact">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="status">Account status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">All</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">Apply</button>
+      <a class="btn btn-outline-secondary" href="{% url 'member_list' %}">Reset</a>
+    </div>
+  </form>
+</div>
+<div class="page-card p-3">
+  <div class="card-title-row"><h2>Registered members</h2><a href="{% url 'member_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i> Register Member</a></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Student ID</th><th>Name</th><th>Email</th><th>Course &amp; Year</th><th>Contact</th><th>Registered</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for member in page_obj %}
+        <tr>
+          <td>{{ member.student_id }}</td>
+          <td><a class="fw-medium text-decoration-none" href="{% url 'member_detail' member.pk %}">{{ member.full_name }}</a></td>
+          <td>{{ member.email }}</td>
+          <td>{{ member.course_year }}</td>
+          <td>{{ member.contact_number }}</td>
+          <td>{{ member.registration_date|date:"M d, Y" }}</td>
+          <td>{% if member.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'member_detail' member.pk %}" title="Profile"><i class="bi bi-person"></i></a>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'member_edit' member.pk %}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'member_toggle' member.pk %}" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-sm {% if member.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" type="submit">{% if member.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-people"></i>No members match your search.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

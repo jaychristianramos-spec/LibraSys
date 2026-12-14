@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{% if book %}Edit Book{% else %}Add Book{% endif %}{% endblock %}
+{% block page_title %}{% if book %}Edit Book{% else %}Add Book{% endif %}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'book_list' %}">Books</a></li><li class="breadcrumb-item active">{% if book %}Edit{% else %}Add{% endif %}</li>{% endblock %}
+{% block content %}
+<div class="page-card p-4" style="max-width: 860px;">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "partials/_form_fields.html" %}
+    <div class="mt-4 d-flex gap-2">
+      <button class="btn btn-primary" type="submit">{% if book %}Save changes{% else %}Add book{% endif %}</button>
+      <a class="btn btn-light" href="{% if book %}{% url 'book_detail' book.pk %}{% else %}{% url 'book_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

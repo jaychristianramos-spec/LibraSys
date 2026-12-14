@@ -1,0 +1,41 @@
+{# Expects: loans (iterable). Optional: show_return (bool), next_url #}
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr><th>#</th><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Status</th>{% if show_return %}<th class="text-end">Action</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+    {% for loan in loans %}
+      <tr>
+        <td class="text-secondary">{{ loan.pk }}</td>
+        <td><a href="{% url 'book_detail' loan.book.pk %}" class="text-decoration-none fw-medium">{{ loan.book.title }}</a><div class="small text-secondary">{{ loan.book.author }}</div></td>
+        <td><a href="{% url 'member_detail' loan.member.pk %}" class="text-decoration-none fw-medium">{{ loan.member.full_name }}</a><div class="small text-secondary">{{ loan.member.student_id }}</div></td>
+        <td>{{ loan.borrowed_date|date:"M d, Y" }}</td>
+        <td>{{ loan.due_date|date:"M d, Y" }}</td>
+        <td>{% if loan.returned_date %}{{ loan.returned_date|date:"M d, Y" }}{% else %}<span class="text-secondary">-</span>{% endif %}</td>
+        <td>
+          {% if loan.is_returned %}
+            <span class="badge bg-success-subtle text-success-emphasis">Returned{% if loan.days_overdue %} late ({{ loan.days_overdue }}d){% endif %}</span>
+          {% elif loan.is_overdue %}
+            <span class="badge text-bg-danger">Overdue {{ loan.days_overdue }}d</span>
+          {% else %}
+            <span class="badge text-bg-primary">Active</span>
+          {% endif %}
+        </td>
+        {% if show_return %}
+        <td class="text-end">
+          {% if not loan.is_returned %}
+          <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#returnModal"
+                  data-action-url="{% url 'return_process' loan.pk %}" data-name="{{ loan.book.title }} - {{ loan.member.full_name }}">
+            <i class="bi bi-box-arrow-in-down-left"></i> Return
+          </button>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+    {% empty %}
+      <tr><td colspan="8"><div class="empty-state"><i class="bi bi-inbox"></i>No borrowing records found.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

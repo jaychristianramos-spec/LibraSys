@@ -1,0 +1,16 @@
+<div class="modal fade js-action-modal" id="returnModal" tabindex="-1" aria-labelledby="returnModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="modal-header"><h5 class="modal-title" id="returnModalLabel">Confirm return</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <p class="mb-3">Record the return of <strong data-modal-name></strong>?</p>
+        <label class="form-label fw-medium" for="returned_date">Return date</label>
+        <input type="date" class="form-control" id="returned_date" name="returned_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}">
+        <div class="form-text">The available copy count is updated automatically.</div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Confirm return</button></div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Borrowing{% endblock %}
+{% block page_title %}Borrowing Management{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Borrowing</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    <div class="col-12 col-md-6">
+      <label class="form-label" for="q">Search transactions</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Member, student ID, book title, author or ISBN">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">All</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="returned" {% if status == 'returned' %}selected{% endif %}>Completed (returned)</option>
+        <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>Overdue</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">Apply</button>
+      <a class="btn btn-outline-secondary" href="{% url 'borrow_list' %}">Reset</a>
+    </div>
+  </form>
+</div>
+<div class="page-card p-3">
+  <div class="card-title-row"><h2>Borrowing history</h2><a href="{% url 'borrow_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> New Borrowing</a></div>
+  {% include "partials/_loan_table.html" with loans=page_obj %}
+  {% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

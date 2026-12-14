@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ member.full_name }}{% endblock %}
+{% block page_title %}Member Profile{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'member_list' %}">Members</a></li><li class="breadcrumb-item active">{{ member.student_id }}</li>{% endblock %}
+{% block content %}
+<div class="page-card p-4 mb-3">
+  <div class="card-title-row">
+    <div><h2 class="h4 mb-0">{{ member.full_name }}</h2>
+      {% if member.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if member.is_active %}<a class="btn btn-primary btn-sm" href="{% url 'borrow_create' %}?member={{ member.pk }}"><i class="bi bi-box-arrow-up-right"></i> Borrow a book</a>{% endif %}
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'member_edit' member.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+      <form method="post" action="{% url 'member_toggle' member.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-sm {% if member.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" type="submit">{% if member.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+    </div>
+  </div>
+  <dl class="row detail-list mb-0">
+    <dt class="col-sm-3">Student ID</dt><dd class="col-sm-9">{{ member.student_id }}</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ member.email }}</dd>
+    <dt class="col-sm-3">Course and year</dt><dd class="col-sm-9">{{ member.course_year }}</dd>
+    <dt class="col-sm-3">Contact number</dt><dd class="col-sm-9">{{ member.contact_number }}</dd>
+    <dt class="col-sm-3">Registration date</dt><dd class="col-sm-9">{{ member.registration_date|date:"M d, Y" }}</dd>
+  </dl>
+</div>
+<div class="page-card p-3">
+  <div class="card-title-row"><h2>Borrowing history</h2></div>
+  {% include "partials/_loan_table.html" with loans=loans %}
+</div>
+{% endblock %}

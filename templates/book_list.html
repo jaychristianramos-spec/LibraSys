@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Books{% endblock %}
+{% block page_title %}Books Management{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Books</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    <div class="col-12 col-lg-4">
+      <label class="form-label" for="q">Search</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Title, author, ISBN or publisher">
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label" for="category">Category</label>
+      <select class="form-select" id="category" name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label" for="availability">Availability</label>
+      <select class="form-select" id="availability" name="availability">
+        <option value="">All</option>
+        <option value="available" {% if availability == 'available' %}selected{% endif %}>Available</option>
+        <option value="unavailable" {% if availability == 'unavailable' %}selected{% endif %}>Unavailable</option>
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label" for="sort">Sort by</label>
+      <select class="form-select" id="sort" name="sort">
+        {% for value, label in sort_options %}<option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">Apply</button>
+      <a class="btn btn-outline-secondary" href="{% url 'book_list' %}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="page-card p-3">
+  <div class="card-title-row">
+    <h2>Book inventory</h2>
+    <a href="{% url 'book_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add Book</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>ID</th><th>ISBN</th><th>Title</th><th>Author</th><th>Category</th><th>Year</th><th class="text-center">Total</th><th class="text-center">Available</th><th class="text-center">Borrowed</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for book in page_obj %}
+        <tr>
+          <td class="text-secondary">{{ book.book_code }}</td>
+          <td class="small">{{ book.isbn }}</td>
+          <td><a class="fw-medium text-decoration-none" href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></td>
+          <td>{{ book.author }}</td>
+          <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ book.category }}</span></td>
+          <td>{{ book.publication_year }}</td>
+          <td class="text-center">{{ book.total_copies }}</td>
+          <td class="text-center">{% if book.available_copies > 0 %}<span class="badge text-bg-success">{{ book.available_copies }}</span>{% else %}<span class="badge text-bg-danger">0</span>{% endif %}</td>
+          <td class="text-center">{{ book.borrowed_copies }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'book_detail' book.pk %}" title="View"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'book_edit' book.pk %}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                    data-action-url="{% url 'book_delete' book.pk %}" data-name="{{ book.title }}"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="10"><div class="empty-state"><i class="bi bi-journal-x"></i>No books match your search.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/_pagination.html" %}
+</div>
+
+<div class="modal fade js-action-modal" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title" id="deleteModalLabel">Delete book</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <p class="mb-1">Delete <strong data-modal-name></strong>?</p>
+        <p class="text-secondary small mb-0">Books that have borrowing history cannot be deleted, to keep records accurate.</p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-danger">Delete</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
