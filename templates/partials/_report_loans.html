@@ -1,0 +1,11 @@
+<div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th>#</th><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for l in loans|slice:":25" %}
+    <tr><td>{{ l.pk }}</td><td>{{ l.book.title }}</td><td>{{ l.member.full_name }}</td><td>{{ l.borrowed_date|date:"M d, Y" }}</td><td>{{ l.due_date|date:"M d, Y" }}</td>
+    <td>{% if l.returned_date %}{{ l.returned_date|date:"M d, Y" }}{% else %}-{% endif %}</td>
+    <td>{% if l.is_returned %}Returned{% elif l.is_overdue %}Overdue{% else %}Active{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-secondary py-3">No records for this period.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if total > 25 %}<p class="small text-secondary mb-0 mt-2">Showing the first 25 of {{ total }}. Use Export CSV for the full list.</p>{% endif %}

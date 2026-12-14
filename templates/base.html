@@ -16,39 +16,61 @@
     <div><strong>LibraSys</strong><small>Smart Library Management</small></div>
   </div>
   <nav class="sidebar-nav" aria-label="Main navigation">
-    <a class="nav-link-item {% if nav == 'books' %}active{% endif %}" href="{% url 'book_list' %}"><i class="bi bi-journal-bookmark"></i><span>Books</span></a>
-    <a class="nav-link-item {% if nav == 'members' %}active{% endif %}" href="{% url 'member_list' %}"><i class="bi bi-people"></i><span>Members</span></a>
-    <a class="nav-link-item {% if nav == 'borrowing' %}active{% endif %}" href="{% url 'borrow_list' %}"><i class="bi bi-box-arrow-up-right"></i><span>Borrowing</span></a>
-    <a class="nav-link-item {% if nav == 'returns' %}active{% endif %}" href="{% url 'return_list' %}"><i class="bi bi-box-arrow-in-down-left"></i><span>Returns</span></a>
-    <a class="nav-link-item {% if nav == 'overdue' %}active{% endif %}" href="{% url 'overdue_list' %}"><i class="bi bi-exclamation-triangle"></i><span>Overdue Books</span></a>
-    <a class="nav-link-item {% if nav == 'status' %}active{% endif %}" href="{% url 'status' %}"><i class="bi bi-hdd-network"></i><span>System Status</span></a>
+    <a class="nav-link-item {% if nav == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}" title="Dashboard"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+    <a class="nav-link-item {% if nav == 'books' %}active{% endif %}" href="{% url 'book_list' %}" title="Books Management"><i class="bi bi-journal-bookmark"></i><span>Books Management</span></a>
+    <a class="nav-link-item {% if nav == 'members' %}active{% endif %}" href="{% url 'member_list' %}" title="Members / Students"><i class="bi bi-people"></i><span>Members / Students</span></a>
+    <a class="nav-link-item {% if nav == 'borrowing' %}active{% endif %}" href="{% url 'borrow_list' %}" title="Borrowing Management"><i class="bi bi-box-arrow-up-right"></i><span>Borrowing</span></a>
+    <a class="nav-link-item {% if nav == 'returns' %}active{% endif %}" href="{% url 'return_list' %}" title="Returns"><i class="bi bi-box-arrow-in-down-left"></i><span>Returns</span></a>
+    <a class="nav-link-item {% if nav == 'overdue' %}active{% endif %}" href="{% url 'overdue_list' %}" title="Overdue Books"><i class="bi bi-exclamation-triangle"></i><span>Overdue Books</span></a>
+    <a class="nav-link-item {% if nav == 'reports' %}active{% endif %}" href="{% url 'reports' %}" title="Reports and Analytics"><i class="bi bi-bar-chart-line"></i><span>Reports &amp; Analytics</span></a>
+    {% if request.user.is_superuser %}
+    <a class="nav-link-item {% if nav == 'users' %}active{% endif %}" href="{% url 'user_list' %}" title="User Management"><i class="bi bi-person-gear"></i><span>User Management</span></a>
+    {% endif %}
+    <a class="nav-link-item {% if nav == 'settings' %}active{% endif %}" href="{% url 'settings' %}" title="Settings"><i class="bi bi-gear"></i><span>Settings</span></a>
+    <a class="nav-link-item {% if nav == 'status' %}active{% endif %}" href="{% url 'status' %}" title="System Status"><i class="bi bi-hdd-network"></i><span>System Status</span></a>
   </nav>
   <form method="post" action="{% url 'logout' %}" class="sidebar-footer">
     {% csrf_token %}
-    <button type="submit" class="nav-link-item w-100 border-0"><i class="bi bi-box-arrow-left"></i><span>Logout</span></button>
+    <button type="submit" class="nav-link-item w-100 border-0" title="Logout"><i class="bi bi-box-arrow-left"></i><span>Logout</span></button>
   </form>
 </aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
 <div class="main-area">
   <header class="topbar">
-    <button class="btn btn-outline-secondary btn-sm sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+    <button class="btn btn-outline-secondary btn-sm sidebar-toggle" id="sidebarToggle" type="button" aria-label="Open navigation"><i class="bi bi-list"></i></button>
+    <button class="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex" id="sidebarCollapse" type="button" aria-label="Collapse or expand the sidebar"><i class="bi bi-layout-sidebar-inset"></i></button>
     <div>
       <h1>{% block page_title %}LibraSys{% endblock %}</h1>
       <nav aria-label="breadcrumb"><ol class="breadcrumb">{% block breadcrumb %}{% endblock %}</ol></nav>
     </div>
-    <form class="topbar-search" method="get" action="{% url 'book_list' %}" role="search">
+    <form class="topbar-search d-none d-md-block" method="get" action="{% url 'search' %}" role="search">
       <div class="input-group input-group-sm">
         <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-        <input type="search" name="q" class="form-control" placeholder="Search books..." aria-label="Search books">
+        <input type="search" name="q" class="form-control" value="{% if nav == 'search' %}{{ q }}{% endif %}" placeholder="Search books, members, transactions..." aria-label="Global search">
       </div>
     </form>
+    <div class="dropdown ms-auto ms-md-0">
+      <button class="btn btn-light btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        {% if overdue_count %}<span class="badge rounded-pill text-bg-danger bell-badge">{{ overdue_count }}</span>{% endif %}
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><h6 class="dropdown-header">Notifications</h6></li>
+        {% if overdue_count %}
+        <li><a class="dropdown-item" href="{% url 'overdue_list' %}"><i class="bi bi-exclamation-triangle text-danger"></i> {{ overdue_count }} overdue book{{ overdue_count|pluralize }}</a></li>
+        {% else %}
+        <li><span class="dropdown-item-text text-secondary">No overdue books.</span></li>
+        {% endif %}
+      </ul>
+    </div>
     <div class="dropdown">
       <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="bi bi-person-circle"></i> <span class="d-none d-sm-inline">{{ request.user.get_username }}</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li><h6 class="dropdown-header">{% if request.user.is_superuser %}Administrator{% else %}Librarian{% endif %}</h6></li>
+        <li><a class="dropdown-item" href="{% url 'settings' %}"><i class="bi bi-gear"></i> Settings</a></li>
         <li>
           <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-left"></i> Logout</button></form>
         </li>
@@ -69,5 +91,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -3,19 +3,44 @@
 Every view follows the same shape: read the request, call a service, then
 render a template or redirect.
 """
+import csv
+from functools import wraps
+
 from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .exceptions import LibraryError, RecordNotFoundError
-from .forms import BookForm, BorrowForm, MemberForm, ReturnForm
-from .services import BookService, BorrowingService, MemberService, SystemService
+from .forms import (
+    AdminSetPasswordForm,
+    BookForm,
+    BorrowForm,
+    MemberForm,
+    ProfileForm,
+    ReportFilterForm,
+    ReturnForm,
+    UserCreateForm,
+    UserEditForm,
+)
+from .services import (
+    BookService,
+    BorrowingService,
+    DashboardService,
+    MemberService,
+    ReportService,
+    SystemService,
+    UserService,
+)
 
 BOOK_SORTS = [
     ("title", "Title (A-Z)"),
@@ -58,9 +83,36 @@ def _redirect_back(request, default):
 
 
 # ------------------------------------------------------------------------- system
+def admin_required(view):
+    """Only administrators may open the page; librarians get a 403 (forbidden) page."""
+
+    @login_required
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied("Only administrators can do this.")
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
 @login_required
-def home(request):
-    return redirect("book_list")
+def dashboard(request):
+    data = DashboardService().get_dashboard()
+    return render(request, "dashboard.html", {"nav": "dashboard", "data": data, "chart_data": data["chart"]})
+
+
+@login_required
+def global_search(request):
+    q = request.GET.get("q", "").strip()
+    results = {"books": [], "members": [], "loans": []}
+    if q:
+        results = {
+            "books": BookService().list_books(q)[:8],
+            "members": MemberService().list_members(q)[:8],
+            "loans": BorrowingService().list_borrowings(q)[:8],
+        }
+    return render(request, "search_results.html", {"nav": "search", "q": q, "results": results})
 
 
 @login_required
@@ -271,3 +323,161 @@ def overdue_list(request):
     page_obj, qs = _paginate(request, BorrowingService().list_overdue(q, severity))
     context = {"nav": "overdue", "page_obj": page_obj, "qs": qs, "q": q, "severity": severity, "today": timezone.localdate()}
     return render(request, "overdue_list.html", context)
+
+
+# --------------------------------------------------------------------------- reports
+def _report_filters(request):
+    service = ReportService()
+    form = ReportFilterForm(request.GET or None, categories=service.list_categories())
+    filters = {"date_from": None, "date_to": None, "category": ""}
+    if request.GET and form.is_valid():
+        filters = {
+            "date_from": form.cleaned_data["date_from"],
+            "date_to": form.cleaned_data["date_to"],
+            "category": form.cleaned_data["category"],
+        }
+    return service, form, filters
+
+
+@login_required
+def reports(request):
+    service, form, filters = _report_filters(request)
+    report = service.build_report(**filters)
+    params = request.GET.copy()
+    params.pop("page", None)
+    context = {
+        "nav": "reports", "form": form, "report": report, "chart_data": report["chart"],
+        "qs": params.urlencode(), "row_limit": 25, "today": timezone.localdate(), "filters": filters,
+        "export_kinds": ReportService.EXPORT_CHOICES,
+    }
+    return render(request, "reports.html", context)
+
+
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_cell(value):
+    """Stop spreadsheet programs from running user-typed text that starts with = + - @ (or a tab/return) as a formula."""
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+@login_required
+def report_export(request, kind):
+    service, form, filters = _report_filters(request)
+    table = _fetch(service.get_export_table, kind, filters["date_from"], filters["date_to"], filters["category"])
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="librasys_{table.filename}"'
+    response.write("\ufeff")  # byte-order mark so Excel reads accents and special characters correctly
+    writer = csv.writer(response)
+    writer.writerow(table.headers)
+    for row in table.rows:
+        writer.writerow([_safe_cell(cell) for cell in row])
+    return response
+
+
+# ------------------------------------------------------------------------------ users
+@admin_required
+def user_list(request):
+    q = request.GET.get("q", "").strip()
+    service = UserService()
+    users = [(user, service.ROLE_LABELS[service.role_of(user)]) for user in service.list_users(q)]
+    return render(request, "user_list.html", {"nav": "users", "users": users, "q": q})
+
+
+@admin_required
+def user_create(request):
+    form = UserCreateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            user = UserService().create_user(form.cleaned_data)
+        except (LibraryError, ValidationError) as exc:
+            form.add_error(None, _error_text(exc))
+        else:
+            messages.success(request, f'User "{user.get_username()}" was created.')
+            return redirect("user_list")
+    return render(request, "user_form.html", {"nav": "users", "form": form, "target": None})
+
+
+@admin_required
+def user_edit(request, pk):
+    service = UserService()
+    target = _fetch(service.get_user, pk)
+    initial = {
+        "first_name": target.first_name, "last_name": target.last_name, "email": target.email,
+        "role": service.role_of(target), "is_active": target.is_active,
+    }
+    form = UserEditForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        try:
+            service.update_user(pk, form.cleaned_data, acting_user=request.user)
+        except (LibraryError, ValidationError) as exc:
+            form.add_error(None, _error_text(exc))
+        else:
+            messages.success(request, f'User "{target.get_username()}" was updated.')
+            return redirect("user_list")
+    return render(request, "user_form.html", {"nav": "users", "form": form, "target": target})
+
+
+@admin_required
+def user_password(request, pk):
+    service = UserService()
+    target = _fetch(service.get_user, pk)
+    form = AdminSetPasswordForm(request.POST or None, user=target)
+    if request.method == "POST" and form.is_valid():
+        user = service.reset_password(pk, form.cleaned_data["password1"])
+        if user.pk == request.user.pk:
+            update_session_auth_hash(request, user)  # keep the administrator signed in after changing their own password
+        messages.success(request, f'The password for "{target.get_username()}" was changed.')
+        return redirect("user_list")
+    return render(request, "user_password.html", {"nav": "users", "form": form, "target": target})
+
+
+@admin_required
+@require_POST
+def user_toggle_active(request, pk):
+    service = UserService()
+    target = _fetch(service.get_user, pk)
+    try:
+        updated = service.set_active(pk, not target.is_active, acting_user=request.user)
+    except LibraryError as exc:
+        messages.error(request, _error_text(exc))
+    else:
+        messages.success(request, f'"{updated.get_username()}" is now {"active" if updated.is_active else "inactive"}.')
+    return redirect("user_list")
+
+
+# ---------------------------------------------------------------------------- settings
+@login_required
+def settings_page(request):
+    form = ProfileForm(
+        request.POST or None,
+        initial={"first_name": request.user.first_name, "last_name": request.user.last_name, "email": request.user.email},
+    )
+    if request.method == "POST" and form.is_valid():
+        UserService().update_profile(request.user, form.cleaned_data)
+        messages.success(request, "Your profile was updated.")
+        return redirect("settings")
+    context = {
+        "nav": "settings", "form": form, "db": SystemService().get_database_status(),
+        "loan_days": BorrowingService.loan_period_days, "time_zone": timezone.get_current_timezone_name(),
+    }
+    return render(request, "settings.html", context)
+
+
+class LibraPasswordChangeView(SuccessMessageMixin, PasswordChangeView):
+    template_name = "password_change.html"
+    success_url = reverse_lazy("settings")
+    success_message = "Your password was changed."
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        for field in form.fields.values():
+            field.widget.attrs["class"] = "form-control"
+        return form
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["nav"] = "settings"
+        return context

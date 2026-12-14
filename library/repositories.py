@@ -10,8 +10,10 @@ queries, so no other layer contains query logic.
 """
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import connection
-from django.db.models import F, Q
+from django.db.models import Count, F, Q, Sum
+from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
 from .models import Book, Loan, LoanStatus, Member
@@ -239,6 +241,159 @@ class BorrowRepository:
         loan.full_clean()
         loan.save()
         return loan
+
+
+# ------------------------------------------------------------------ reports / statistics
+class ReportRepository:
+    """Read-only queries behind the dashboard and the reports module."""
+
+    def get_inventory_totals(self):
+        data = Book.objects.aggregate(titles=Count("id"), copies=Sum("total_copies"), available=Sum("available_copies"))
+        return {
+            "titles": data["titles"] or 0,
+            "total_copies": data["copies"] or 0,
+            "available_copies": data["available"] or 0,
+        }
+
+    def count_members(self, active_only=False):
+        members = Member.objects.filter(is_active=True) if active_only else Member.objects.all()
+        return members.count()
+
+    def count_active_loans(self):
+        return Loan.objects.filter(status=LoanStatus.ACTIVE).count()
+
+    def count_overdue(self, today=None):
+        today = today or timezone.localdate()
+        return Loan.objects.filter(status=LoanStatus.ACTIVE, due_date__lt=today).count()
+
+    def count_returned_on(self, day):
+        return Loan.objects.filter(status=LoanStatus.RETURNED, returned_date=day).count()
+
+    def _monthly(self, loans, date_field):
+        rows = (
+            loans.annotate(month=TruncMonth(date_field))
+            .values("month")
+            .annotate(total=Count("id"))
+            .order_by("month")
+        )
+        return {row["month"]: row["total"] for row in rows}
+
+    def get_monthly_borrow_counts(self, start, end, category=None):
+        loans = Loan.objects.filter(borrowed_date__gte=start, borrowed_date__lte=end)
+        if category:
+            loans = loans.filter(book__category=category)
+        return self._monthly(loans, "borrowed_date")
+
+    def get_monthly_return_counts(self, start, end, category=None):
+        loans = Loan.objects.filter(status=LoanStatus.RETURNED, returned_date__gte=start, returned_date__lte=end)
+        if category:
+            loans = loans.filter(book__category=category)
+        return self._monthly(loans, "returned_date")
+
+    def get_most_borrowed_books(self, limit=5, date_from=None, date_to=None, category=None):
+        loans = Loan.objects.all()
+        if date_from:
+            loans = loans.filter(borrowed_date__gte=date_from)
+        if date_to:
+            loans = loans.filter(borrowed_date__lte=date_to)
+        if category:
+            loans = loans.filter(book__category=category)
+        return list(
+            loans.values("book_id", "book__title", "book__author", "book__category")
+            .annotate(total=Count("id"))
+            .order_by("-total", "book__title")[:limit]
+        )
+
+    def get_category_distribution(self):
+        return list(
+            Book.objects.values("category")
+            .annotate(titles=Count("id"), copies=Sum("total_copies"))
+            .order_by("category")
+        )
+
+    def get_borrowings(self, date_from=None, date_to=None, category=None):
+        loans = Loan.objects.select_related("book", "member").order_by("-borrowed_date", "-id")
+        if date_from:
+            loans = loans.filter(borrowed_date__gte=date_from)
+        if date_to:
+            loans = loans.filter(borrowed_date__lte=date_to)
+        if category:
+            loans = loans.filter(book__category=category)
+        return loans
+
+    def get_returns(self, date_from=None, date_to=None, category=None):
+        loans = (
+            Loan.objects.select_related("book", "member")
+            .filter(status=LoanStatus.RETURNED)
+            .order_by("-returned_date", "-id")
+        )
+        if date_from:
+            loans = loans.filter(returned_date__gte=date_from)
+        if date_to:
+            loans = loans.filter(returned_date__lte=date_to)
+        if category:
+            loans = loans.filter(book__category=category)
+        return loans
+
+    def get_overdue(self, today=None, category=None):
+        today = today or timezone.localdate()
+        loans = (
+            Loan.objects.select_related("book", "member")
+            .filter(status=LoanStatus.ACTIVE, due_date__lt=today)
+            .order_by("due_date", "id")
+        )
+        if category:
+            loans = loans.filter(book__category=category)
+        return loans
+
+
+# ----------------------------------------------------------------------------- users
+class UserRepository:
+    def _model(self):
+        return get_user_model()
+
+    def get_all_users(self, query=""):
+        users = self._model().objects.all().order_by("username")
+        query = (query or "").strip()
+        if query:
+            users = users.filter(
+                Q(username__icontains=query)
+                | Q(first_name__icontains=query)
+                | Q(last_name__icontains=query)
+                | Q(email__icontains=query)
+            )
+        return users
+
+    def get_user_by_id(self, user_id, for_update=False):
+        users = self._model().objects.select_for_update() if for_update else self._model().objects.all()
+        return users.filter(pk=user_id).first()
+
+    def get_user_by_username(self, username):
+        return self._model().objects.filter(username__iexact=username).first()
+
+    def create_user(self, username, password, **extra):
+        # create_user hashes the password with Django's configured password hasher.
+        return self._model().objects.create_user(username=username, password=password, **extra)
+
+    def update_user(self, user, **data):
+        for field, value in data.items():
+            setattr(user, field, value)
+        user.save()
+        return user
+
+    def set_password(self, user, raw_password):
+        user.set_password(raw_password)
+        user.save(update_fields=["password"])
+        return user
+
+    def count_active_administrators(self, exclude_id=None, lock=False):
+        admins = self._model().objects.filter(is_superuser=True, is_active=True)
+        if exclude_id is not None:
+            admins = admins.exclude(pk=exclude_id)
+        if lock:
+            # Lock the administrator rows so two admins cannot demote each other at the same moment.
+            return len(admins.select_for_update().values_list("pk", flat=True))
+        return admins.count()
 
 
 # ---------------------------------------------------------------------- system health

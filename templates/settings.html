@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Settings</li>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="page-card p-4 h-100">
+      <div class="card-title-row"><h2>My profile</h2></div>
+      <p class="mb-3">Signed in as <strong>{{ request.user.username }}</strong>
+        ({% if request.user.is_superuser %}Administrator{% else %}Librarian{% endif %})</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "partials/_form_fields.html" %}
+        <div class="mt-4 d-flex flex-wrap gap-2">
+          <button class="btn btn-primary" type="submit">Save profile</button>
+          <a class="btn btn-outline-secondary" href="{% url 'password_change' %}"><i class="bi bi-key"></i> Change my password</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="page-card p-4 h-100">
+      <div class="card-title-row"><h2>Library settings</h2></div>
+      <ul class="list-tight mb-3">
+        <li><span>Standard borrowing period</span><strong>{{ loan_days }} days</strong></li>
+        <li><span>Time zone</span><strong>{{ time_zone }}</strong></li>
+        <li><span>Database</span>
+          {% if db.ok %}<strong class="text-success">Connected</strong>{% else %}<strong class="text-danger">Not connected</strong>{% endif %}</li>
+        {% if db.ok %}<li><span>Database name / host</span><strong>{{ db.name }} @ {{ db.host }}</strong></li>{% endif %}
+      </ul>
+      <p class="small text-secondary mb-3">These values come from the application code and the .env file, so they are changed by the system administrator, not from this page.</p>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'status' %}"><i class="bi bi-hdd-network"></i> Open System Status</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -4,7 +4,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("", views.home, name="home"),
+    path("", views.dashboard, name="dashboard"),
+    path("search/", views.global_search, name="search"),
     path("status/", views.status, name="status"),
     path("login/", auth_views.LoginView.as_view(template_name="login.html", redirect_authenticated_user=True), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
@@ -27,4 +28,15 @@ urlpatterns = [
     path("returns/history/", views.return_history, name="return_history"),
     path("returns/<int:pk>/process/", views.return_process, name="return_process"),
     path("overdue/", views.overdue_list, name="overdue_list"),
+    # reports
+    path("reports/", views.reports, name="reports"),
+    path("reports/export/<str:kind>/", views.report_export, name="report_export"),
+    # user management and settings
+    path("users/", views.user_list, name="user_list"),
+    path("users/new/", views.user_create, name="user_create"),
+    path("users/<int:pk>/edit/", views.user_edit, name="user_edit"),
+    path("users/<int:pk>/password/", views.user_password, name="user_password"),
+    path("users/<int:pk>/toggle/", views.user_toggle_active, name="user_toggle"),
+    path("settings/", views.settings_page, name="settings"),
+    path("settings/password/", views.LibraPasswordChangeView.as_view(), name="password_change"),
 ]

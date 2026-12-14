@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Dashboard</li>{% endblock %}
+{% block content %}
+{% with s=data.stats %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><span class="stat-icon"><i class="bi bi-journal-text"></i></span><div class="stat-value">{{ s.total_books }}</div><div class="stat-label">Total Books</div><div class="stat-sub">{{ s.titles }} titles</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card is-success"><span class="stat-icon"><i class="bi bi-check2-circle"></i></span><div class="stat-value">{{ s.available_books }}</div><div class="stat-label">Available Books</div><div class="stat-sub">ready to borrow</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><span class="stat-icon"><i class="bi bi-box-arrow-up-right"></i></span><div class="stat-value">{{ s.borrowed_books }}</div><div class="stat-label">Borrowed Books</div><div class="stat-sub">currently on loan</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><span class="stat-icon"><i class="bi bi-people"></i></span><div class="stat-value">{{ s.members }}</div><div class="stat-label">Registered Members</div><div class="stat-sub">{{ s.active_members }} active</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card {% if s.overdue %}is-danger{% else %}is-success{% endif %}"><span class="stat-icon"><i class="bi bi-exclamation-triangle"></i></span><div class="stat-value">{{ s.overdue }}</div><div class="stat-label">Overdue Books</div><div class="stat-sub">{% if s.overdue %}need follow-up{% else %}all on time{% endif %}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card is-warning"><span class="stat-icon"><i class="bi bi-box-arrow-in-down-left"></i></span><div class="stat-value">{{ s.returned_today }}</div><div class="stat-label">Books Returned Today</div><div class="stat-sub">{% now "M d, Y" %}</div></div></div>
+</div>
+{% endwith %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="page-card p-3 h-100"><div class="card-title-row"><h2>Monthly borrowing and returning activity</h2></div><div class="chart-box"><canvas id="chartMonthly" aria-label="Monthly borrowing and returning chart" role="img"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="page-card p-3 h-100"><div class="card-title-row"><h2>Book categories</h2></div><div class="chart-box"><canvas id="chartCategory" aria-label="Book category distribution chart" role="img"></canvas></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="page-card p-3 h-100"><div class="card-title-row"><h2>Most borrowed books</h2></div><div class="chart-box"><canvas id="chartTop" aria-label="Most borrowed books chart" role="img"></canvas></div></div></div>
+  <div class="col-lg-7">
+    <div class="page-card p-3 h-100">
+      <div class="card-title-row"><h2><i class="bi bi-exclamation-triangle text-danger"></i> Overdue alerts</h2><a class="btn btn-outline-danger btn-sm" href="{% url 'overdue_list' %}">View all</a></div>
+      <table class="table mini-table align-middle">
+        <thead><tr><th>Member</th><th>Book</th><th>Due</th><th>Late</th></tr></thead>
+        <tbody>
+        {% for loan in data.overdue_alerts %}
+          <tr><td>{{ loan.member.full_name }}</td><td>{{ loan.book.title }}</td><td>{{ loan.due_date|date:"M d" }}</td><td><span class="badge {% if loan.days_overdue > 7 %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ loan.days_overdue }}d</span></td></tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty-state py-3"><i class="bi bi-check2-circle"></i>No overdue books.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="page-card p-3 h-100">
+      <div class="card-title-row"><h2>Recent borrowing transactions</h2><a href="{% url 'borrow_list' %}" class="btn btn-outline-secondary btn-sm">All</a></div>
+      <table class="table mini-table align-middle">
+        <thead><tr><th>Book</th><th>Member</th><th>Borrowed</th></tr></thead>
+        <tbody>
+        {% for loan in data.recent_borrowings %}
+          <tr><td>{{ loan.book.title }}</td><td>{{ loan.member.full_name }}</td><td>{{ loan.borrowed_date|date:"M d" }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-center text-secondary py-3">No borrowings yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="page-card p-3 h-100">
+      <div class="card-title-row"><h2>Recent returning transactions</h2><a href="{% url 'return_history' %}" class="btn btn-outline-secondary btn-sm">All</a></div>
+      <table class="table mini-table align-middle">
+        <thead><tr><th>Book</th><th>Member</th><th>Returned</th></tr></thead>
+        <tbody>
+        {% for loan in data.recent_returns %}
+          <tr><td>{{ loan.book.title }}</td><td>{{ loan.member.full_name }}</td><td>{{ loan.returned_date|date:"M d" }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-center text-secondary py-3">No returns yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="page-card p-3 h-100 quick-actions">
+      <div class="card-title-row"><h2>Quick actions</h2></div>
+      <div class="d-grid gap-2 d-sm-flex flex-sm-wrap">
+        <a class="btn btn-primary" href="{% url 'borrow_create' %}"><i class="bi bi-box-arrow-up-right"></i> New borrowing</a>
+        <a class="btn btn-outline-primary" href="{% url 'return_list' %}"><i class="bi bi-box-arrow-in-down-left"></i> Process return</a>
+        <a class="btn btn-outline-primary" href="{% url 'book_create' %}"><i class="bi bi-plus-lg"></i> Add book</a>
+        <a class="btn btn-outline-primary" href="{% url 'member_create' %}"><i class="bi bi-person-plus"></i> Register member</a>
+        <a class="btn btn-outline-primary" href="{% url 'reports' %}"><i class="bi bi-bar-chart-line"></i> Reports</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="page-card p-3 h-100">
+      <div class="card-title-row"><h2>Library statistics</h2></div>
+      <ul class="list-tight">
+        <li><span>Book titles in the catalogue</span><strong>{{ data.stats.titles }}</strong></li>
+        <li><span>Total copies owned</span><strong>{{ data.stats.total_books }}</strong></li>
+        <li><span>Active members / registered</span><strong>{{ data.stats.active_members }} / {{ data.stats.members }}</strong></li>
+        <li><span>Standard borrowing period</span><strong>14 days</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

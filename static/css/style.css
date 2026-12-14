@@ -75,3 +75,41 @@ a { color: var(--blue); }
 @media (max-width: 767.98px) { .login-wrap { grid-template-columns: 1fr; } .login-art { padding: 2rem 1.5rem; } .login-art h1 { font-size: 1.6rem; } }
 
 @media print { .sidebar, .topbar, .no-print { display: none !important; } .main-area { margin: 0; } }
+
+/* ---------- Part C additions ---------- */
+.stat-card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; height: 100%; box-shadow: 0 1px 2px rgba(20,43,74,.05); }
+.stat-card .stat-icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--light-blue); color: var(--blue); font-size: 1.15rem; }
+.stat-card .stat-value { font-size: 1.7rem; font-weight: 700; line-height: 1.1; margin-top: .6rem; }
+.stat-card .stat-label { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.stat-card .stat-sub { color: var(--muted); font-size: .74rem; }
+.stat-card.is-danger .stat-icon { background: #FEF2F2; color: var(--danger); }
+.stat-card.is-danger .stat-value { color: var(--danger); }
+.stat-card.is-success .stat-icon { background: #F0FDF4; color: var(--success); }
+.stat-card.is-warning .stat-icon { background: #FFFBEB; color: var(--warning); }
+.chart-box { position: relative; height: 280px; }
+.mini-table td, .mini-table th { padding: .5rem .4rem; font-size: .85rem; }
+.list-tight { list-style: none; padding: 0; margin: 0; }
+.list-tight li { display: flex; justify-content: space-between; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--border); font-size: .88rem; }
+.list-tight li:last-child { border-bottom: 0; }
+.bell-badge { position: absolute; top: -4px; right: -4px; font-size: .65rem; }
+.quick-actions .btn { text-align: left; }
+
+/* collapsible sidebar (desktop) */
+@media (min-width: 992px) {
+  body.sidebar-collapsed { --sidebar-w: 74px; }
+  body.sidebar-collapsed .sidebar-brand > div,
+  body.sidebar-collapsed .nav-link-item span { display: none; }
+  body.sidebar-collapsed .nav-link-item { justify-content: center; padding: .7rem; }
+  body.sidebar-collapsed .sidebar-brand { justify-content: center; padding: .3rem 0 1.2rem; }
+  body.sidebar-collapsed .nav-link-item.active::before { display: none; }
+}
+
+.error-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
+.error-page h1 { font-size: 4rem; font-weight: 700; color: var(--navy); }
+
+@media print {
+  body { background: #fff; }
+  .page-card, .stat-card { box-shadow: none; break-inside: avoid; }
+  .content { padding: 0; }
+  .table-responsive { overflow: visible; }
+}

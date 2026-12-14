@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Reports and Analytics{% endblock %}
+{% block page_title %}Reports and Analytics{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Reports</li>{% endblock %}
+{% block content %}
+{% with s=report.summary %}
+<div class="page-card p-3 mb-3 no-print">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger py-2 mb-0">{{ form.non_field_errors }}</div></div>{% endif %}
+    <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.date_from.id_for_label }}">From</label>{{ form.date_from }}</div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="{{ form.date_to.id_for_label }}">To</label>{{ form.date_to }}</div>
+    <div class="col-12 col-lg-3"><label class="form-label" for="{{ form.category.id_for_label }}">Category</label>{{ form.category }}</div>
+    <div class="col-12 col-lg-5 d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Apply</button>
+      <a class="btn btn-outline-secondary" href="{% url 'reports' %}">Reset</a>
+      <button class="btn btn-outline-secondary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+      <div class="dropdown">
+        <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+        <ul class="dropdown-menu">
+          {% for kind, label in export_kinds %}<li><a class="dropdown-item" href="{% url 'report_export' kind %}?{{ qs }}">{{ label }}</a></li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </form>
+</div>
+
+<p class="d-none d-print-block mb-2"><strong>LibraSys report</strong> - generated {{ today|date:"M d, Y" }}{% if filters.date_from or filters.date_to %} | period: {{ filters.date_from|default_if_none:"start" }} to {{ filters.date_to|default_if_none:"today" }}{% endif %}{% if filters.category %} | category: {{ filters.category }}{% endif %}</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-label">Book titles</div><div class="stat-value">{{ s.titles }}</div><div class="stat-sub">{{ s.total_copies }} copies</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card is-success"><div class="stat-label">Available / borrowed copies</div><div class="stat-value">{{ s.available_copies }} / {{ s.borrowed_copies }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-label">Registered members</div><div class="stat-value">{{ s.members }}</div><div class="stat-sub">{{ s.active_members }} active</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card {% if s.overdue %}is-danger{% endif %}"><div class="stat-label">Overdue now</div><div class="stat-value">{{ s.overdue }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-label">Borrowings in period</div><div class="stat-value">{{ s.borrowings }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card is-warning"><div class="stat-label">Returns in period</div><div class="stat-value">{{ s.returns }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="page-card p-3 h-100"><div class="card-title-row"><h2>Monthly borrowing statistics</h2></div><div class="chart-box"><canvas id="chartMonthly" role="img" aria-label="Monthly borrowing and returning chart"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="page-card p-3 h-100"><div class="card-title-row"><h2>Category distribution (copies)</h2></div><div class="chart-box"><canvas id="chartCategory" role="img" aria-label="Category distribution chart"></canvas></div></div></div>
+  <div class="col-12"><div class="page-card p-3"><div class="card-title-row"><h2>Most borrowed books</h2></div><div class="chart-box"><canvas id="chartTop" role="img" aria-label="Most borrowed books chart"></canvas></div></div></div>
+</div>
+
+<div class="page-card p-3 mb-3">
+  <div class="card-title-row"><h2>Total book inventory</h2><span class="text-secondary small">{{ s.titles }} titles</span></div>
+  <div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Category</th><th class="text-center">Total</th><th class="text-center">Available</th><th class="text-center">Borrowed</th></tr></thead>
+    <tbody>{% for b in report.books|slice:":25" %}<tr><td>{{ b.book_code }}</td><td>{{ b.title }}</td><td>{{ b.author }}</td><td>{{ b.category }}</td><td class="text-center">{{ b.total_copies }}</td><td class="text-center">{{ b.available_copies }}</td><td class="text-center">{{ b.borrowed_copies }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-secondary py-3">No books.</td></tr>{% endfor %}</tbody></table></div>
+  {% if s.titles > 25 %}<p class="small text-secondary mb-0 mt-2">Showing the first 25 of {{ s.titles }}. Use Export CSV for the full list.</p>{% endif %}
+</div>
+
+<div class="page-card p-3 mb-3">
+  <div class="card-title-row"><h2>Borrowing history</h2><span class="text-secondary small">{{ s.borrowings }} records</span></div>
+  {% include "partials/_report_loans.html" with loans=report.borrowings total=s.borrowings %}
+</div>
+
+<div class="page-card p-3 mb-3">
+  <div class="card-title-row"><h2>Returning history</h2><span class="text-secondary small">{{ s.returns }} records</span></div>
+  {% include "partials/_report_loans.html" with loans=report.returns total=s.returns %}
+</div>
+
+<div class="page-card p-3 mb-3">
+  <div class="card-title-row"><h2>Overdue books (today)</h2><span class="text-secondary small">{{ s.overdue }} records</span></div>
+  <div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>Member</th><th>Book</th><th>Due</th><th>Days overdue</th></tr></thead>
+    <tbody>{% for l in report.overdue|slice:":25" %}<tr><td>{{ l.member.full_name }} <span class="text-secondary small">{{ l.member.student_id }}</span></td><td>{{ l.book.title }}</td><td>{{ l.due_date|date:"M d, Y" }}</td><td><span class="badge {% if l.days_overdue > 7 %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ l.days_overdue }}</span></td></tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-secondary py-3">No overdue books.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="page-card p-3 h-100">
+    <div class="card-title-row"><h2>Most borrowed books</h2></div>
+    <table class="table table-sm"><thead><tr><th>#</th><th>Title</th><th>Category</th><th class="text-end">Times</th></tr></thead>
+    <tbody>{% for r in report.most_borrowed %}<tr><td>{{ forloop.counter }}</td><td>{{ r.book__title }}</td><td>{{ r.book__category }}</td><td class="text-end">{{ r.total }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-secondary py-3">No borrowings in this period.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-6"><div class="page-card p-3 h-100">
+    <div class="card-title-row"><h2>Monthly statistics</h2></div>
+    <table class="table table-sm"><thead><tr><th>Month</th><th class="text-end">Borrowed</th><th class="text-end">Returned</th></tr></thead>
+    <tbody>{% for month, b, r in report.monthly %}<tr><td>{{ month }}</td><td class="text-end">{{ b }}</td><td class="text-end">{{ r }}</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+{% endwith %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block page_title %}Search results{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Search</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" action="{% url 'search' %}" class="row g-2 align-items-end filter-bar" role="search">
+    <div class="col-12 col-md-9">
+      <label class="form-label" for="search-q">Search everything</label>
+      <input type="search" class="form-control" id="search-q" name="q" value="{{ q }}" placeholder="Book title, author, ISBN, member name, student ID...">
+    </div>
+    <div class="col-12 col-md-3"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-search"></i> Search</button></div>
+  </form>
+</div>
+
+{% if not q %}
+  <div class="page-card p-3"><div class="empty-state"><i class="bi bi-search"></i>Type something to search books, members and borrowing transactions.</div></div>
+{% else %}
+<div class="page-card p-3 mb-3">
+  <div class="card-title-row"><h2><i class="bi bi-journal-bookmark"></i> Books</h2><a class="btn btn-outline-secondary btn-sm" href="{% url 'book_list' %}?q={{ q|urlencode }}">See all in Books</a></div>
+  <div class="table-responsive"><table class="table table-sm table-hover align-middle">
+    <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th class="text-center">Available</th></tr></thead>
+    <tbody>
+    {% for b in results.books %}
+      <tr><td>{{ b.book_code }}</td><td><a class="fw-medium text-decoration-none" href="{% url 'book_detail' b.pk %}">{{ b.title }}</a></td><td>{{ b.author }}</td><td>{{ b.isbn }}</td><td>{{ b.category }}</td><td class="text-center">{{ b.available_copies }} / {{ b.total_copies }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-center text-secondary py-3">No books found.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="page-card p-3 mb-3">
+  <div class="card-title-row"><h2><i class="bi bi-people"></i> Members</h2><a class="btn btn-outline-secondary btn-sm" href="{% url 'member_list' %}?q={{ q|urlencode }}">See all in Members</a></div>
+  <div class="table-responsive"><table class="table table-sm table-hover align-middle">
+    <thead><tr><th>Student ID</th><th>Name</th><th>Email</th><th>Course &amp; Year</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for m in results.members %}
+      <tr><td>{{ m.student_id }}</td><td><a class="fw-medium text-decoration-none" href="{% url 'member_detail' m.pk %}">{{ m.full_name }}</a></td><td>{{ m.email }}</td><td>{{ m.course_year }}</td>
+        <td>{% if m.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-secondary py-3">No members found.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="page-card p-3">
+  <div class="card-title-row"><h2><i class="bi bi-arrow-left-right"></i> Borrowing transactions</h2><a class="btn btn-outline-secondary btn-sm" href="{% url 'borrow_list' %}?q={{ q|urlencode }}">See all in Borrowing</a></div>
+  {% include "partials/_loan_table.html" with loans=results.loans %}
+</div>
+<p class="small text-secondary mt-2">Each section shows up to 8 matches.</p>
+{% endif %}
+{% endblock %}

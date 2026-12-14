@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Users</li>{% endblock %}
+{% block content %}
+<div class="page-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end filter-bar">
+    <div class="col-12 col-md-8">
+      <label class="form-label" for="q">Search</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Username, name or email">
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">Apply</button>
+      <a class="btn btn-outline-secondary" href="{% url 'user_list' %}">Reset</a>
+    </div>
+  </form>
+</div>
+<div class="page-card p-3">
+  <div class="card-title-row">
+    <h2>Staff accounts</h2>
+    <a href="{% url 'user_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i> Add User</a>
+  </div>
+  <p class="small text-secondary">Administrators can manage users. Librarians can use every library page except User Management.</p>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for u, role in users %}
+        <tr>
+          <td class="fw-medium">{{ u.username }}{% if u.pk == request.user.pk %} <span class="badge bg-light text-secondary border">you</span>{% endif %}</td>
+          <td>{{ u.get_full_name|default:"-" }}</td>
+          <td>{{ u.email|default:"-" }}</td>
+          <td>{% if u.is_superuser %}<span class="badge text-bg-primary">{{ role }}</span>{% else %}<span class="badge bg-light text-dark border">{{ role }}</span>{% endif %}</td>
+          <td>{% if u.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+          <td>{% if u.last_login %}{{ u.last_login|date:"M d, Y H:i" }}{% else %}<span class="text-secondary">Never</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'user_edit' u.pk %}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'user_password' u.pk %}" title="Set password"><i class="bi bi-key"></i></a>
+            {% if u.pk != request.user.pk %}
+            <form method="post" action="{% url 'user_toggle' u.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" type="submit">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-person-x"></i>No users match your search.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

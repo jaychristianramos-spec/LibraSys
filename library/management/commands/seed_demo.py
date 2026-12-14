@@ -10,6 +10,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from library.exceptions import LibraryError
 from library.services import BookService, BorrowingService, MemberService
 
 BOOKS = [
@@ -84,5 +85,19 @@ class Command(BaseCommand):
             borrowing.borrow_book(rng.choice(active_member_ids), rng.choice(book_ids), borrowed_date=today - timedelta(days=days_ago))
         for days_ago in (18, 22, 31):
             borrowing.borrow_book(rng.choice(active_member_ids), rng.choice(book_ids), borrowed_date=today - timedelta(days=days_ago))
+
+        # Two books returned today, so "Books Returned Today" on the dashboard is not empty on a fresh install
+        returned_today = 0
+        for member_id in active_member_ids:
+            if returned_today == 2:
+                break
+            for book_id in book_ids:
+                try:
+                    loan = borrowing.borrow_book(member_id, book_id, borrowed_date=today - timedelta(days=7))
+                except LibraryError:
+                    continue  # this member already has this book, or no copy is free; try the next book
+                borrowing.return_book(loan.pk, returned_date=today)
+                returned_today += 1
+                break
 
         self.stdout.write(self.style.SUCCESS("Sample data created."))

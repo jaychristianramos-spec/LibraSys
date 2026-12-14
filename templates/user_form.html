@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% if target %}Edit User{% else %}Add User{% endif %}{% endblock %}
+{% block page_title %}{% if target %}Edit User{% else %}Add User{% endif %}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'user_list' %}">Users</a></li><li class="breadcrumb-item active">{% if target %}{{ target.username }}{% else %}Add{% endif %}</li>{% endblock %}
+{% block content %}
+<div class="page-card p-4" style="max-width: 860px;">
+  {% if target %}<p class="mb-3">Username: <strong>{{ target.username }}</strong></p>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "partials/_form_fields.html" %}
+    <p class="small text-secondary mt-3 mb-0">Administrator: can also manage user accounts. Librarian: manages books, members, borrowing, returns and reports.</p>
+    <div class="mt-4 d-flex gap-2">
+      <button class="btn btn-primary" type="submit">{% if target %}Save changes{% else %}Create user{% endif %}</button>
+      <a class="btn btn-light" href="{% url 'user_list' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

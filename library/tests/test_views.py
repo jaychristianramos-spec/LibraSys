@@ -9,7 +9,7 @@ from .helpers import days_ago, make_book, make_member, make_user
 
 class AuthTests(TestCase):
     def test_pages_require_login(self):
-        for name in ["home", "status", "book_list", "member_list", "borrow_list", "return_list", "overdue_list"]:
+        for name in ["dashboard", "status", "book_list", "member_list", "borrow_list", "return_list", "overdue_list"]:
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 302, name)
             self.assertIn(reverse("login"), response["Location"])
@@ -18,7 +18,7 @@ class AuthTests(TestCase):
         make_user()
         self.assertEqual(self.client.get(reverse("login")).status_code, 200)
         response = self.client.post(reverse("login"), {"username": "librarian", "password": "Pass12345!"})
-        self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("dashboard"), fetch_redirect_response=False)
         self.assertEqual(self.client.get(reverse("book_list")).status_code, 200)
         self.client.post(reverse("logout"))
         self.assertEqual(self.client.get(reverse("book_list")).status_code, 302)
@@ -43,7 +43,7 @@ class BookViewTests(LoggedInTestCase):
 
     def test_every_list_and_status_page_renders(self):
         make_book(); make_member()
-        for name in ["home", "status", "book_list", "book_create", "member_list", "member_create",
+        for name in ["dashboard", "status", "book_list", "book_create", "member_list", "member_create",
                      "borrow_list", "borrow_create", "return_list", "return_history", "overdue_list"]:
             response = self.client.get(reverse(name), follow=True)
             self.assertEqual(response.status_code, 200, name)

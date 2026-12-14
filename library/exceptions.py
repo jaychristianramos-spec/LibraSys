@@ -43,3 +43,7 @@ class InvalidDateError(LibraryError):
 
 class InventoryError(LibraryError):
     """Copy counts are inconsistent (this should never happen)."""
+
+
+class UserManagementError(LibraryError):
+    """A user-account rule was broken (duplicate username, removing the last administrator, ...)."""
