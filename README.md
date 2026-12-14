@@ -343,5 +343,6 @@ LibraSys/
 | [Member 1 name] | [Role] |
 | [Member 2 name] | [Role] |
 | [Member 3 name] | [Role] |
+| [Member 4 name] | [Role] |
 
 IT 120 - Integrative Programming and Technologies 2, College of Computing and Information Sciences, Caraga State University, 1st Semester 2026-2027.
